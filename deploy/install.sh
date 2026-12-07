@@ -40,6 +40,7 @@ TLS_MODE=""     # "nginx" | "node"
 ADMIN_USER=""
 ADMIN_PASS=""
 APP_NAME=""
+CLOUDFRONT_HOST=""
 SECRET=""
 ASSUME_YES=false
 
@@ -52,6 +53,7 @@ while [[ $# -gt 0 ]]; do
     --app-port) APP_PORT="$2"; shift 2 ;;
     --admin-user) ADMIN_USER="$2"; shift 2 ;;
     --app-name) APP_NAME="$2"; shift 2 ;;
+    --cloudfront-host) CLOUDFRONT_HOST="$2"; shift 2 ;;
     --admin-pass) ADMIN_PASS="$2"; shift 2 ;;
     --secret) SECRET="$2"; shift 2 ;;
     --yes) ASSUME_YES=true; shift ;;
@@ -139,6 +141,23 @@ if [[ -z "$APP_NAME" ]]; then
   APP_NAME="${APP_NAME:-FIFASTORE}"
 fi
 
+if [[ -z "$CLOUDFRONT_HOST" ]]; then
+  echo
+  echo "CloudFront est facultatif. Saisissez le domaine de votre distribution (ex. dxxxxxxxx.cloudfront.net)."
+  read_tty -r -p "👉 Domaine CloudFront (laisser vide pour configurer plus tard) : " CLOUDFRONT_HOST
+fi
+if [[ -n "$CLOUDFRONT_HOST" ]]; then
+  CLOUDFRONT_HOST="${CLOUDFRONT_HOST#https://}"
+  CLOUDFRONT_HOST="${CLOUDFRONT_HOST#http://}"
+  CLOUDFRONT_HOST="${CLOUDFRONT_HOST%%/*}"
+  CLOUDFRONT_HOST="${CLOUDFRONT_HOST%%:*}"
+  CLOUDFRONT_HOST="$(printf '%s' "$CLOUDFRONT_HOST" | tr '[:upper:]' '[:lower:]')"
+  if ! [[ "$CLOUDFRONT_HOST" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.cloudfront\.net$ ]]; then
+    echo "❌ Domaine CloudFront invalide. Exemple : dxxxxxxxx.cloudfront.net"
+    exit 1
+  fi
+fi
+
 if [[ -z "$ADMIN_USER" ]]; then
   read_tty -r -p "👉 Admin username [admin]: " ADMIN_USER
   ADMIN_USER="${ADMIN_USER:-admin}"
@@ -186,6 +205,7 @@ ADMIN_USER_ESC="$(sed_escape_repl "$ADMIN_USER")"
 ADMIN_PASS_ESC="$(sed_escape_repl "$ADMIN_PASS")"
 SECRET_ESC="$(sed_escape_repl "$SECRET")"
 DOMAIN_ESC="$(sed_escape_repl "$DOMAIN")"
+CLOUDFRONT_HOST_ESC="$(sed_escape_repl "$CLOUDFRONT_HOST")"
 
 echo
 echo "=================================================="
@@ -195,6 +215,7 @@ echo " TLS mode           : $([[ "$TLS_MODE" == "node" ]] && echo "Node direct (
 echo " Public port        : $PUBLIC_PORT"
 [[ "$TLS_MODE" == "nginx" ]] && echo " Internal port (Node) : $APP_PORT"
 echo " Panel name         : $APP_NAME"
+echo " CloudFront         : ${CLOUDFRONT_HOST:-non configuré}"
 echo " Admin user         : $ADMIN_USER"
 echo "=================================================="
 echo
@@ -231,6 +252,7 @@ sed -i "s|^DOMAIN=.*|DOMAIN=$DOMAIN_ESC|" .env
 sed -i "s|^PUBLIC_PORT=.*|PUBLIC_PORT=$PUBLIC_PORT|" .env
 sed -i "s|^DEFAULT_ADMIN_USER=.*|DEFAULT_ADMIN_USER=$ADMIN_USER_ESC|" .env
 sed -i "s|^DEFAULT_ADMIN_PASS=.*|DEFAULT_ADMIN_PASS=$ADMIN_PASS_ESC|" .env
+sed -i "s|^CLOUDFRONT_HOST=.*|CLOUDFRONT_HOST=$CLOUDFRONT_HOST_ESC|" .env
 
 if [[ "$TLS_MODE" == "node" ]]; then
   sed -i "s|^BEHIND_TLS_PROXY=.*|BEHIND_TLS_PROXY=false|" .env
