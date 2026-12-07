@@ -89,6 +89,26 @@ CREATE TABLE IF NOT EXISTS cloud_hosts (
 );
 `);
 
+
+ // Import initial facultatif du Cloud Host saisi pendant l'installation.
+ // Le marqueur évite de réimporter le domaine si l'administrateur vide ensuite sa liste.
+ db.exec(`
+ CREATE TABLE IF NOT EXISTS app_settings (
+   setting_key TEXT PRIMARY KEY,
+   setting_value TEXT NOT NULL
+ );
+ `);
+ const cloudfrontSeedDone = db.prepare("SELECT setting_value FROM app_settings WHERE setting_key = 'cloudfront_initial_seed_done'").get();
+ if (!cloudfrontSeedDone) {
+   const initialHost = String(process.env.CLOUDFRONT_HOST || '').trim().toLowerCase()
+     .replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
+   if (initialHost && /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+cloudfront\\.net$/.test(initialHost)) {
+     db.prepare('INSERT OR IGNORE INTO cloud_hosts (host, label, is_active) VALUES (?, ?, 1)')
+       .run(initialHost, 'CloudFront initial');
+   }
+   db.prepare("INSERT INTO app_settings (setting_key, setting_value) VALUES ('cloudfront_initial_seed_done', '1')").run();
+ }
+
 // Bootstrap a default admin account on first run only.
 const adminCount = db.prepare('SELECT COUNT(*) AS c FROM admins').get().c;
 if (adminCount === 0) {
