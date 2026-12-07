@@ -43,7 +43,7 @@ cd /opt/yh-panel-manager
 bash deploy/install.sh
 ```
 
-L'installateur demande le nom affiché (FIFASTORE par défaut), le domaine ou utilise l'IP du VPS, le mode TLS, les ports et les identifiants du premier administrateur. Utilisez un mot de passe unique et conservez-le dans un gestionnaire sécurisé. Le script doit être relu et adapté à votre VPS avant exécution, notamment si les ports 80/443 sont déjà utilisés par HAProxy ou un autre service.
+L'installateur demande le nom affiché (FIFASTORE par défaut), le domaine ou utilise l'IP du VPS, le mode TLS, les ports, un domaine CloudFront facultatif et les identifiants du premier administrateur. Le domaine CloudFront est ajouté comme Cloud Host initial ; vous pouvez ensuite gérer plusieurs domaines (ajout, activation par défaut et suppression) dans Admin → Système. Chaque installation configure ses propres domaines : FIFASTORE ne crée pas automatiquement de distribution AWS. Utilisez un mot de passe unique et conservez-le dans un gestionnaire sécurisé. Le script doit être relu et adapté à votre VPS avant exécution, notamment si les ports 80/443 sont déjà utilisés par HAProxy ou un autre service.
 
 6. Vérifiez le service :
 
