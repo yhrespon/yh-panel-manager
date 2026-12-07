@@ -58,6 +58,10 @@ router.post('/clients/create', (req, res) => {
     const resellerId = Number(req.body.reseller_id);
     const reseller = Number.isInteger(resellerId) ? owned(resellerId, me.id) : null;
     if (!reseller) throw new Error('Ce revendeur ne vous appartient pas.');
+    const protocols = [].concat(req.body.protocols || []);
+    if (!protocols.length) throw new Error('Sélectionnez au moins un protocole.');
+    if (req.body.type === 'zivpn' && (protocols.length !== 1 || protocols[0] !== 'zivpn')) throw new Error('Un compte ZiVPN doit utiliser uniquement le protocole ZiVPN.');
+    if (req.body.type === 'ssh' && protocols.includes('zivpn')) throw new Error('Le protocole ZiVPN ne peut pas être utilisé pour un compte SSH.');
     const created = clientsLib.createClient(reseller.id, req.body, { type: 'subadmin', name: req.session.username });
     req.session.cardNotice = 'created';
     return req.session.save(() => res.redirect('/subadmin/clients/' + created.id + '/card'));
