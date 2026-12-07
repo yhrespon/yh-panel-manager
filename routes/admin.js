@@ -204,6 +204,15 @@ router.post('/change-password', (req, res) => {
   }
 });
 
+router.post('/clients/create', (req, res) => {
+  try {
+    const resellerId = Number(req.body.reseller_id);
+    if (!Number.isInteger(resellerId) || resellerId <= 0) throw new Error('Sélectionnez un revendeur valide.');
+    const created = clientsLib.createClient(resellerId, req.body, actorFrom(req));
+    req.session.cardNotice = 'created';
+    return req.session.save(() => res.redirect('/admin/clients/' + created.id + '/card'));
+  } catch (e) { res.redirect('/admin?error=' + encodeURIComponent(e.message)); }
+});
 router.post('/resellers/:id/clients', (req, res) => {
   const resellerId = req.params.id;
   try {
