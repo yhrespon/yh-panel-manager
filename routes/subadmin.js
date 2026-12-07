@@ -51,6 +51,26 @@ router.post('/resellers', (req,res)=>{
   } catch(e) { res.redirect('/subadmin?error='+encodeURIComponent(e.message)); }
 });
 
+router.post('/clients/create', (req, res) => {
+  try {
+    const me = self(req);
+    if (!me || me.status !== 'active') throw new Error('Compte sous-admin inactif.');
+    const resellerId = Number(req.body.reseller_id);
+    const reseller = Number.isInteger(resellerId) ? owned(resellerId, me.id) : null;
+    if (!reseller) throw new Error('Ce revendeur ne vous appartient pas.');
+    const created = clientsLib.createClient(reseller.id, req.body, { type: 'subadmin', name: req.session.username });
+    req.session.cardNotice = 'created';
+    return req.session.save(() => res.redirect('/subadmin/clients/' + created.id + '/card'));
+  } catch (e) { res.redirect('/subadmin?error=' + encodeURIComponent(e.message)); }
+});
+
+router.get('/clients/:clientId/card', (req, res) => {
+  const me = self(req);
+  if (!me || me.status !== 'active') return res.redirect('/login');
+  const client = db.prepare('SELECT c.* FROM clients c JOIN resellers r ON r.id=c.reseller_id WHERE c.id=? AND c.deleted=0 AND r.subadmin_id=?').get(req.params.clientId, me.id);
+  if (!client) return res.redirect('/subadmin?error=' + encodeURIComponent('Client introuvable ou accès refusé.'));
+  connectionCard.render(req, res, client, '/subadmin');
+});
 router.post('/resellers/:id/toggle', (req, res) => {
   const me = self(req);
   const r = me && owned(req.params.id, me.id);
