@@ -1,0 +1,22 @@
+<%- include('../partials/top', { title: 'Espace sous-admin — ' + appName }) %>
+<main class="page">
+ <div class="page-hd"><div><h1>Espace sous-administrateur</h1><p class="sub">Gestion de vos panels revendeurs et de votre enveloppe de données.</p></div></div>
+ <% if(error){ %><div class="flash err"><%= error %></div><% } %><% if(success){ %><div class="flash okk"><%= success %></div><% } %>
+ <%- include('../partials/created_account') %>
+ <div class="metrics">
+  <div class="metric"><span class="k">Quota attribué</span><span class="v sm"><%= fmtData(me.data_quota_gb) %></span></div>
+  <div class="metric"><span class="k">Quota distribué</span><span class="v sm"><%= fmtData(allocated) %></span></div>
+  <div class="metric"><span class="k">Disponible</span><span class="v sm"><%= fmtData(available) %></span></div>
+  <div class="metric"><span class="k">Panels revendeurs</span><span class="v"><%= resellers.length %></span></div>
+ </div>
+ <section class="card"><div class="card-hd"><h2>Mes panels revendeurs</h2></div>
+ <% if(!resellers.length){ %><div class="empty">Aucun panel revendeur créé.</div><% } else { %><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Revendeur</th><th>Statut</th><th>Quota consommé</th><th>Quota attribué</th><th>Expiration</th><th>Actions</th></tr></thead><tbody>
+ <% resellers.forEach(r=>{ %><tr><td><%= r.username %></td><td><%= r.status %></td><td><%= fmtData(r.stats.consumedTotalGb) %></td><td><%= fmtData(r.data_quota_gb) %></td><td><%= r.expiry_date||'Jamais' %></td><td class="act"><span class="badge ok">Panel créé</span><form method="POST" action="/subadmin/resellers/<%= r.id %>/toggle" style="display:inline"><button class="btn sm" type="submit"><%= r.status==='active'?'Suspendre':'Activer' %></button></form><form method="POST" action="/subadmin/resellers/<%= r.id %>/delete" style="display:inline" onsubmit="return confirm('Supprimer ce panel et ses clients ?')"><button class="btn sm" type="submit">Supprimer</button></form></td></tr><% }) %>
+ </tbody></table></div><% } %></section>
+ <div class="split"><section class="card"><div class="card-hd"><h2>Créer un panel revendeur</h2></div><div class="card-bd"><form class="form" method="POST" action="/subadmin/resellers">
+ <div class="grid"><div class="field"><label>Identifiant</label><input class="input" name="username" required minlength="3"></div><div class="field"><label>Mot de passe</label><input class="input" type="password" name="password" minlength="8" placeholder="Laisser vide pour générer automatiquement"></div><div class="field"><label>Quota (Go)</label><input class="input" type="number" name="data_quota_gb" min="0.1" step="0.1" max="<%= available %>" required></div><div class="field"><label>Nombre max. de clients</label><input class="input" type="number" name="max_users" value="10" min="1" required></div><div class="field"><label>Date d'expiration</label><input class="input" type="date" name="expiry_date"></div></div>
+ <div class="field"><span class="lbl">Protocoles autorisés</span><div class="checks"><% protocols.forEach(p=>{ %><label class="check"><input type="checkbox" name="protocols" value="<%= p.key %>" checked><span><%= p.label %></span></label><% }) %></div></div>
+ <div class="field"><label>Notes</label><textarea class="input" name="notes" rows="2"></textarea></div><div class="bar"><button class="btn primary" type="submit">Créer le revendeur</button></div>
+ </form></div></section>
+ <section class="card" style="align-self:start"><div class="card-hd"><h2>Mon compte</h2></div><div class="card-bd"><form class="form" method="POST" action="/subadmin/change-password"><div class="field"><label>Nouveau mot de passe</label><input class="input" type="password" name="new_password" minlength="8" required></div><div class="bar"><button class="btn primary">Modifier</button></div></form></div></section></div>
+</main><%- include('../partials/bottom') %>

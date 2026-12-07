@@ -1,0 +1,47 @@
+<%- include('../partials/top', { title: 'Mes clients — ' + appName }) %>
+<%
+  const _cls = reseller.status === 'active' ? 'ok' : (reseller.status === 'locked_manual' ? 'bad' : 'warn');
+  const _lbl = reseller.status === 'active' ? t('common.account_active') : (reseller.status === 'locked_manual' ? t('common.account_locked') : t('common.account_expired'));
+  const _qpct = (reseller.data_quota_gb != null && reseller.data_quota_gb > 0) ? Math.min(100, Math.round((stats.consumedTotalGb / reseller.data_quota_gb) * 100)) : null;
+  const _fr = lang !== 'en';
+%>
+<main class="page">
+  <div class="page-hd"><div><h1><%= t('nav.my_clients') %></h1><p class="sub"><span class="badge <%= _cls %>"><%= _lbl %></span></p></div></div>
+
+  <% if (error) { %><div class="flash err"><%= error %></div><% } %>
+  <% if (success) { %><div class="flash okk"><%= success %></div><% } %>
+  <% if (reseller.status !== 'active') { %>
+    <div class="flash warnn"><%= t('reseller_dash.locked_msg') %><%= reseller.status === 'locked_expired' ? t('reseller_dash.locked_msg_expired') : '' %><%= t('reseller_dash.locked_msg_suffix') %></div>
+  <% } %>
+
+  <div class="metrics">
+    <div class="metric">
+      <span class="k"><%= t('reseller_dash.stat.online_users') %></span>
+      <span class="v"><%= stats.onlineClientCount %> / <%= reseller.max_connections || reseller.max_users %></span>
+      <span class="s"><span><%= _fr ? 'Comptes clients' : 'Client accounts' %></span><b><%= stats.activeClientCount %> / <%= reseller.max_users %></b></span>
+      <span class="s"><span><%= _fr ? 'Connexions allouées' : 'Allocated connections' %></span><b><%= stats.allocatedConnections %> / <%= reseller.max_connections || reseller.max_users %></b></span>
+    </div>
+    <div class="metric">
+      <span class="k"><%= t('reseller_dash.stat.quota_consumed') %></span>
+      <span class="v sm"><%= fmtData(stats.consumedTotalGb) %> / <%= reseller.data_quota_gb == null ? '∞' : fmtData(reseller.data_quota_gb) %></span>
+      <% if (_qpct != null) { %><div class="meter <%= _qpct >= 100 ? 'bad' : (_qpct >= 80 ? 'warn' : '') %>"><i><b style="width:<%= _qpct %>%"></b></i><span><%= _qpct %>%</span></div><% } %>
+    </div>
+    <div class="metric"><span class="k"><%= t('reseller_dash.stat.locked_clients') %></span><span class="v"><%= stats.lockedClientCount %></span></div>
+    <div class="metric"><span class="k"><%= t('reseller_dash.stat.expired_clients') %></span><span class="v"><%= stats.expiredClientCount %></span></div>
+    <div class="metric"><span class="k"><%= t('reseller_dash.stat.account_expiry') %></span><span class="v sm"><%= reseller.expiry_date || t('common.never') %></span></div>
+  </div>
+
+  <%- include('../partials/client_manager', { createAction: '/reseller/clients', clientBase: '/reseller/clients', clients, allowedProtocols }) %>
+  <%- include('../partials/deleted_clients', { deletedClients }) %>
+
+  <section class="card" style="max-width:520px">
+    <div class="card-hd"><h2><%= t('reseller_dash.account_title') %></h2></div>
+    <div class="card-bd">
+      <form class="form" method="POST" action="/reseller/change-password">
+        <div class="field"><label><%= t('common.new_password') %></label><div class="pw"><input class="input" type="password" name="new_password" required minlength="6"></div></div>
+        <div class="bar"><button class="btn primary" type="submit"><%= t('common.change_password') %></button></div>
+      </form>
+    </div>
+  </section>
+</main>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,8 @@
+<%- include('partials/top', { title: appName + ' — ' + t('nav.activity') }) %>
+<main class="page">
+  <div class="page-hd">
+    <div><a class="back" href="<%= backUrl %>"><%= t('common.back') %></a><h1><%= t('nav.activity') %></h1></div>
+  </div>
+  <%- include('partials/activity_log', { activity, activityTitle: t('nav.activity') }) %>
+</main>
+<%- include('partials/bottom') %>

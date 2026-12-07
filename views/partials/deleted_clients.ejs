@@ -1,0 +1,21 @@
+<section class="card">
+  <div class="card-hd"><h2><%= t('deleted.title') %></h2></div>
+  <% if (deletedClients.length === 0) { %>
+    <div class="empty"><%= t('deleted.empty') %></div>
+  <% } else { %>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th><%= t('clients.th.identifier') %></th><th><%= t('clients.th.type') %></th><th><%= t('deleted.th.quota_kept') %></th><th><%= t('deleted.th.created') %></th><th><%= t('deleted.th.deleted') %></th></tr></thead>
+    <tbody>
+    <% deletedClients.forEach(c => { %>
+      <tr class="row">
+        <td class="id mono"><%= c.identifier %></td>
+        <td><span class="badge"><%= c.type === 'ssh' ? 'SSH' : 'ZiVPN' %></span></td>
+        <td><%= c.usage_at_deletion_gb == null ? t('deleted.unlimited_uncounted') : fmtData(c.usage_at_deletion_gb) %></td>
+        <td class="muted"><%= c.created_at %></td>
+        <td class="muted"><%= c.deleted_at %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>

@@ -1,0 +1,14 @@
+<%- include('partials/top', { title: appName + ' — ' + t('nav.about'), bare: true }) %>
+<main class="about">
+  <a class="back" href="/"><%= t('common.back') %></a>
+  <div class="card"><div class="card-bd">
+    <span class="logo-pill" style="justify-self:start"><%= appName %></span>
+    <h1><%= appName %></h1>
+    <p class="muted">SSH Infrastructure Management</p>
+    <p><b><%= appName %></b> centralise la gestion des comptes SSH, des revendeurs et des quotas de trafic.</p>
+    <p class="muted">Cette édition prend en charge le transport SSH avec HTTP Payload, WebSocket et CloudFront. Les paramètres réseau restent configurés sur le serveur et doivent être vérifiés avant la mise en production.</p>
+    <hr class="sep">
+    <p class="note">Administration du serveur · Gestion des revendeurs · Suivi du trafic — v<%= version %></p>
+  </div></div>
+</main>
+<%- include('partials/bottom') %>

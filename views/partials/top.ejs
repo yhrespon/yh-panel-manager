@@ -1,0 +1,72 @@
+<%
+  const _title = locals.title || appName;
+  const _bare = !!locals.bare;
+  const _fr = lang !== 'en';
+  const _isAdmin = role === 'admin';
+  const _nav = _isAdmin
+    ? [
+        { href: '/admin/system', label: t('nav.system'), on: currentPath.startsWith('/admin/system') },
+        { href: '/admin', label: _fr ? 'Revendeurs' : 'Resellers', on: currentPath === '/admin' || currentPath.startsWith('/admin/resellers') },
+        { href: '/admin/subadmins', label: 'Sous-admins', on: currentPath.startsWith('/admin/subadmins') },
+        { href: '/admin/activity', label: t('nav.activity'), on: currentPath === '/admin/activity' }
+      ]
+    : (role === 'subadmin' ? [
+        { href: '/subadmin', label: 'Mes revendeurs', on: currentPath === '/subadmin' }
+      ] : [
+        { href: '/reseller', label: t('nav.my_clients'), on: currentPath === '/reseller' },
+        { href: '/reseller/activity', label: t('nav.activity'), on: currentPath === '/reseller/activity' }
+      ]);
+%>
+<!DOCTYPE html>
+<html lang="<%= lang %>" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= _title %></title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231677ff'/%3E%3Cpath d='M9 22V10h13v3H12.5v2.2h8v3h-8V22z' fill='white'/%3E%3C/svg%3E">
+<script>
+  (function () {
+    var t = 'dark';
+    try { if (localStorage.getItem('fx_theme') === 'light') t = 'light'; } catch (e) {}
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/app.js" defer></script>
+</head>
+<body>
+<% if (!_bare) { %>
+<header class="hdr">
+  <div class="hdr-in">
+    <a class="logo" href="/"><span class="logo-pill"><%= appName %></span><small>v<%= version %></small></a>
+    <nav class="nav">
+      <% _nav.forEach(function (n) { %><a href="<%= n.href %>" class="<%= n.on ? 'on' : '' %>"><%= n.label %></a><% }) %>
+      <a href="/about"><%= t('nav.about') %></a>
+    </nav>
+    <div class="tools">
+      <div class="pop">
+        <button type="button" class="chip-btn" data-pop aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>
+          <%= lang.toUpperCase() %>
+        </button>
+        <div class="pop-menu" hidden>
+          <a href="/lang/fr" class="<%= lang === 'fr' ? 'on' : '' %>">Français</a>
+          <a href="/lang/en" class="<%= lang === 'en' ? 'on' : '' %>">English</a>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Thème / Theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <div class="pop">
+        <button type="button" class="chip-btn" data-pop aria-haspopup="true" aria-expanded="false" style="padding-inline:6px 12px">
+          <span class="avatar"><%= (username || '?').charAt(0).toUpperCase() %></span>
+          <b style="font-weight:600;max-width:110px;overflow:hidden;text-overflow:ellipsis"><%= username %></b>
+        </button>
+        <div class="pop-menu" hidden>
+          <form method="POST" action="/logout"><button type="submit" class="danger"><%= t('nav.logout') %></button></form>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<% } %>

@@ -1,0 +1,42 @@
+<% if (typeof createdAccountNotice !== 'undefined' && createdAccountNotice) { %>
+<section class="card" id="created-account-card" style="border:1px solid var(--violet);">
+  <div class="card-hd"><div><h2>Compte créé — coordonnées d'accès</h2><p>Copiez ces informations et transmettez-les au titulaire. Le mot de passe ne sera plus affiché après avoir quitté cette page.</p></div></div>
+  <div class="card-bd"><div class="grid">
+    <div class="field"><label>Type de compte</label><div class="input"><%= createdAccountNotice.roleLabel %></div></div>
+    <div class="field"><label>Identifiant</label><input class="input" id="created-account-username" readonly value="<%= createdAccountNotice.username %>"></div>
+    <div class="field"><label>Mot de passe</label><input class="input" id="created-account-password" readonly value="<%= createdAccountNotice.password %>"></div>
+    <div class="field"><label>Lien direct du panel</label><input class="input" id="created-account-url" readonly value="<%= createdAccountNotice.panelUrl %>"></div>
+  </div><div class="bar">
+    <button class="btn sm" type="button" data-copy-created="username">Copier identifiant</button>
+    <button class="btn sm" type="button" data-copy-created="password">Copier mot de passe</button>
+    <button class="btn sm" type="button" data-copy-created="url">Copier le lien</button>
+    <button class="btn primary" type="button" id="copy-created-all">Tout copier</button>
+    <span class="note" id="created-copy-status" role="status"></span>
+  </div></div>
+</section>
+<script>
+(function(){
+  var card=document.getElementById('created-account-card'); if(!card)return;
+  function value(id){var el=document.getElementById('created-account-'+id);return el?el.value:'';}
+  function copy(text){
+    if(navigator.clipboard && window.isSecureContext)return navigator.clipboard.writeText(text);
+    var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');document.body.removeChild(ta);return Promise.resolve();}
+    catch(e){document.body.removeChild(ta);return Promise.reject(e);}
+  }
+  function status(msg){var el=document.getElementById('created-copy-status');if(el)el.textContent=msg;}
+  card.querySelectorAll('[data-copy-created]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      copy(value(btn.getAttribute('data-copy-created'))).then(function(){status('Copié.');}).catch(function(){status('Copie impossible.');});
+    });
+  });
+  var all=document.getElementById('copy-created-all');
+  if(all)all.addEventListener('click',function(){
+    var text='Accès '+ '<%= createdAccountNotice.roleLabel %>' +
+      '\nLien du panel : '+value('url')+'\nIdentifiant : '+value('username')+'\nMot de passe : '+value('password');
+    copy(text).then(function(){status('Toutes les coordonnées ont été copiées.');}).catch(function(){status('Copie impossible.');});
+  });
+})();
+</script>
+<% } %>

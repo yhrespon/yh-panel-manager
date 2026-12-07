@@ -1,0 +1,87 @@
+<%- include('../partials/top', { title: 'Revendeurs — ' + appName }) %>
+<%
+  const _st = { active: 'ok', locked_manual: 'bad', locked_expired: 'warn' };
+  const _stl = { active: t('common.status.active'), locked_manual: t('common.status.locked_manual'), locked_expired: t('common.status.locked_expired') };
+  const totalConsumed = resellers.reduce((a, r) => a + r.stats.consumedTotalGb, 0);
+  const hasUnlimited = resellers.some((r) => r.data_quota_gb == null);
+  const totalQuota = resellers.reduce((a, r) => a + (r.data_quota_gb || 0), 0);
+%>
+<main class="page">
+  <div class="page-hd"><div><h1><%= t('dash.admin.title') %></h1><p class="sub"><%= t('dash.admin.subtitle') %></p></div></div>
+
+  <% if (error) { %><div class="flash err"><%= error %></div><% } %>
+  <% if (success) { %><div class="flash okk"><%= success %></div><% } %>
+  <%- include('../partials/created_account') %>
+
+  <div class="metrics">
+    <div class="metric"><span class="k"><%= t('dash.admin.stat.resellers') %></span><span class="v"><%= resellers.length %></span></div>
+    <div class="metric"><span class="k"><%= t('dash.admin.stat.active') %></span><span class="v"><%= resellers.filter(r => r.status === 'active').length %></span></div>
+    <div class="metric"><span class="k"><%= t('dash.admin.stat.locked') %></span><span class="v"><%= resellers.filter(r => r.status !== 'active').length %></span></div>
+    <div class="metric"><span class="k"><%= t('dash.admin.stat.online_total') %></span><span class="v"><%= resellers.reduce((a, r) => a + r.stats.onlineClientCount, 0) %> / <%= resellers.reduce((a, r) => a + (r.max_connections || r.max_users), 0) %></span></div>
+    <div class="metric"><span class="k"><%= t('dash.admin.stat.quota_total') %></span><span class="v sm"><%= fmtData(totalConsumed) %> / <%= hasUnlimited ? '∞' : fmtData(totalQuota) %></span></div>
+  </div>
+
+  <section class="card">
+    <div class="card-hd"><h2><%= t('dash.admin.all_resellers') %></h2></div>
+    <% if (resellers.length === 0) { %>
+      <div class="empty"><%= t('dash.admin.empty_resellers') %></div>
+    <% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr>
+        <th><%= t('dash.admin.th.reseller') %></th><th><%= t('dash.admin.th.status') %></th><th><%= t('dash.admin.th.online') %></th>
+        <th><%= t('dash.admin.th.quota') %></th><th><%= t('dash.admin.th.locked_expired') %></th><th><%= t('dash.admin.th.expiry') %></th><th></th>
+      </tr></thead>
+      <tbody>
+      <% resellers.forEach(r => { %>
+        <tr class="row">
+          <td><a class="id" href="/admin/resellers/<%= r.id %>"><%= r.username %></a></td>
+          <td><span class="badge <%= _st[r.status] || 'warn' %>"><%= _stl[r.status] || _stl.locked_expired %></span></td>
+          <td><%= r.stats.onlineClientCount %> / <%= r.max_connections || r.max_users %></td>
+          <td><%= fmtData(r.stats.consumedTotalGb) %> / <%= r.data_quota_gb == null ? t('common.unlimited') : fmtData(r.data_quota_gb) %></td>
+          <td><%= r.stats.lockedClientCount %> / <%= r.stats.expiredClientCount %></td>
+          <td><%= r.expiry_date || t('common.never') %></td>
+          <td class="act"><a class="btn sm" href="/admin/resellers/<%= r.id %>"><%= t('dash.admin.manage') %></a></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <div class="split">
+    <section class="card">
+      <div class="card-hd"><h2><%= t('dash.admin.create_reseller_title') %></h2></div>
+      <div class="card-bd">
+        <form class="form" method="POST" action="/admin/resellers">
+          <div class="grid">
+            <div class="field"><label><%= t('form.username') %></label><input class="input" type="text" name="username" required></div>
+            <div class="field"><label><%= t('form.password') %></label><div class="pw"><input class="input" type="password" name="password" placeholder="Laisser vide pour générer automatiquement"></div></div>
+            <div class="field"><label><%= t('form.max_users') %></label><input class="input" type="number" name="max_users" value="10" min="1" required></div>
+            <div class="field"><label><%= lang === 'en' ? 'Max simultaneous connections' : 'Connexions simultanées maximales' %></label><input class="input" type="number" name="max_connections" value="10" min="1" required></div>
+            <div class="field"><label><%= t('form.quota_total') %></label><input class="input" type="number" step="0.1" name="data_quota_gb" placeholder="<%= t('form.quota_placeholder') %>"></div>
+            <div class="field"><label><%= t('common.expiry_date_empty_never') %></label><input class="input" type="date" name="expiry_date"></div>
+          </div>
+          <div class="field">
+            <span class="lbl"><%= t('form.allowed_protocols') %></span>
+            <div class="checks">
+              <% protocols.forEach(p => { %><label class="check"><input type="checkbox" name="protocols" value="<%= p.key %>"><span><%= p.label %></span></label><% }) %>
+            </div>
+          </div>
+          <div class="field"><label><%= t('common.notes') %></label><textarea class="input" name="notes" rows="2"></textarea></div>
+          <div class="bar"><button class="btn primary" type="submit"><%= t('dash.admin.create_reseller_submit') %></button></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card" style="align-self:start">
+      <div class="card-hd"><h2><%= t('dash.admin.account_title') %></h2></div>
+      <div class="card-bd">
+        <form class="form" method="POST" action="/admin/change-password">
+          <div class="field"><label><%= t('common.new_password') %></label><div class="pw"><input class="input" type="password" name="new_password" required minlength="6"></div></div>
+          <div class="bar"><button class="btn primary" type="submit"><%= t('common.change_password') %></button></div>
+        </form>
+      </div>
+    </section>
+  </div>
+</main>
+<%- include('../partials/bottom') %>

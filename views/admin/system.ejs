@@ -1,0 +1,175 @@
+<%- include('../partials/top', { title: t('system.title') + ' — ' + appName }) %>
+<% const _fr = lang !== 'en'; %>
+<main class="page">
+  <div class="page-hd"><div><h1><%= t('system.title') %></h1><p class="sub"><%= t('system.subtitle') %></p></div></div>
+
+  <% if (error) { %><div class="flash err"><%= error %></div><% } %>
+  <% if (success) { %><div class="flash okk"><%= success %></div><% } %>
+
+  <div class="metrics">
+    <div class="metric"><span class="k"><%= t('system.info.os') %></span><span class="v sm"><%= osName %></span></div>
+    <div class="metric"><span class="k"><%= t('system.info.ip') %></span><span class="v sm mono"><%= serverIp %></span></div>
+    <div class="metric"><span class="k"><%= t('system.info.uptime') %></span><span class="v sm"><%= uptime %></span></div>
+  </div>
+
+  <section class="card">
+    <div class="card-hd"><h2>État du serveur</h2><span class="badge ok">Lecture seule</span></div>
+    <div class="card-bd"><div class="metrics">
+      <div class="metric"><span class="k">CPU / cœurs</span><span class="v sm"><%= serverHealth.cpuCount %></span></div>
+      <div class="metric"><span class="k">Charge moyenne (1 min)</span><span class="v sm"><%= Number(serverHealth.load1).toFixed(2) %></span></div>
+      <div class="metric"><span class="k">RAM utilisée</span><span class="v sm"><%= (serverHealth.ramUsed/1024/1024/1024).toFixed(2) %> / <%= (serverHealth.ramTotal/1024/1024/1024).toFixed(2) %> Go (<%= serverHealth.ramPercent == null ? '—' : serverHealth.ramPercent + '%' %>)</span></div>
+      <div class="metric"><span class="k">Disque système utilisé</span><span class="v sm"><%= serverHealth.diskPercent == null ? 'Indisponible' : serverHealth.diskPercent + '%' %></span></div>
+    </div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><div><h2>Consommation par sous-administrateur</h2><p>Compteurs existants. SSH est mesuré par les fichiers .usage ; ZiVPN ne dispose pas de compteur individuel exploitable dans cette installation.</p></div></div>
+    <% if (!subadminConsumption.length) { %><div class="empty">Aucun sous-administrateur enregistré.</div><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Sous-admin / compte</th><th>Statut</th><th>Revendeurs</th><th>Clients</th><th>Consommation mesurée</th><th>Quota</th></tr></thead>
+      <tbody>
+      <% subadminConsumption.forEach((sub) => { %>
+        <tr><td><strong><%= sub.username %></strong></td><td><span class="badge <%= sub.status === 'active' ? 'ok' : 'warn' %>"><%= sub.status %></span></td><td><%= sub.resellerCount %></td><td><%= sub.clientCount %></td><td><strong><%= fmtData(sub.consumedGb) %></strong></td><td><%= fmtData(sub.quotaGb) %></td></tr>
+        <% sub.resellers.forEach((r) => { %>
+          <tr><td style="padding-left:24px">↳ Revendeur : <%= r.username %></td><td>—</td><td>—</td><td><%= r.clients.length %></td><td><%= fmtData(r.consumedGb) %><% if (r.historicalGb > 0) { %><br><small class="muted">Historique supprimés/réinitialisés : <%= fmtData(r.historicalGb) %></small><% } %></td><td><%= r.quotaGb == null ? 'Illimité' : fmtData(r.quotaGb) %></td></tr>
+          <% r.clients.forEach((c) => { %>
+            <tr><td style="padding-left:48px">• <%= c.identifier %> (<%= c.type.toUpperCase() %>)</td><td><%= c.status %></td><td>—</td><td>—</td><td><%= c.usageGb == null ? 'Non mesuré' : fmtData(c.usageGb) %></td><td>—</td></tr>
+          <% }) %>
+        <% }) %>
+      <% }) %>
+      </tbody>
+    </table></div><% } %>
+  </section>
+
+  <div class="split">
+    <section class="card">
+      <div class="card-hd"><h2><%= t('system.traffic_title') %></h2><% if (iface) { %><span class="badge mono"><%= iface %></span><% } %></div>
+      <div class="card-bd">
+        <% if (!iface) { %>
+          <p><%= t('system.traffic.no_interface') %></p>
+        <% } else { %>
+          <div class="metrics" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+            <div class="metric"><span class="k">↓ <%= t('system.traffic.download') %></span><span class="v sm" id="net-rx">—</span></div>
+            <div class="metric"><span class="k">↑ <%= t('system.traffic.upload') %></span><span class="v sm" id="net-tx">—</span></div>
+          </div>
+          <div class="note"><%= t('system.traffic.total_since_boot') %> :
+            <span class="mono" id="net-total">↓ <%= totals.rx != null ? Math.round(totals.rx / 1024 / 1024) + ' MB' : '—' %> · ↑ <%= totals.tx != null ? Math.round(totals.tx / 1024 / 1024) + ' MB' : '—' %></span>
+          </div>
+          <% if (!vnstatInstalled) { %><div class="flash warnn"><%= t('system.traffic.vnstat_hint') %></div><% } %>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2><%= t('system.torrent_title') %></h2><span class="badge <%= torrentBlockEnabled ? 'ok' : '' %>"><%= torrentBlockEnabled ? t('system.torrent.enabled') : t('system.torrent.disabled') %></span></div>
+      <div class="card-bd">
+        <p><%= t('system.torrent.description') %></p>
+        <form method="POST" action="/admin/system/torrent-block">
+          <input type="hidden" name="enabled" value="<%= torrentBlockEnabled ? '0' : '1' %>">
+          <button class="btn <%= torrentBlockEnabled ? '' : 'primary' %>" type="submit"><%= torrentBlockEnabled ? t('system.torrent.disable') : t('system.torrent.enable') %></button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-hd">
+      <div><h2>CloudFront — <%= _fr ? 'domaines de connexion' : 'connection domains' %></h2>
+      <p><%= _fr ? 'Enregistrez plusieurs domaines et choisissez celui à distribuer par défaut.' : 'Save several domains and choose the default one.' %></p></div>
+    </div>
+    <div class="card-bd">
+      <form class="form" method="POST" action="/admin/system/cloud-hosts">
+        <div class="grid">
+          <div class="field"><label><%= _fr ? 'Nom du domaine CloudFront' : 'CloudFront domain name' %></label><input class="input mono" name="host" type="text" required placeholder="dxxxxxxxx.cloudfront.net" autocomplete="off"></div>
+          <div class="field"><label><%= _fr ? 'Nom / note (facultatif)' : 'Label / note (optional)' %></label><input class="input" name="label" type="text" maxlength="48" placeholder="<%= _fr ? 'Cloud principal, secours…' : 'Main cloud, backup…' %>"></div>
+        </div>
+        <div class="bar"><button class="btn primary" type="submit"><%= _fr ? 'Ajouter le domaine' : 'Add domain' %></button></div>
+      </form>
+    </div>
+    <% if (!cloudHosts.items.length) { %>
+      <div class="empty"><%= _fr ? 'Aucun domaine enregistré.' : 'No domain saved yet.' %></div>
+    <% } else { %>
+    <div class="tbl-wrap" style="margin-top:0"><table class="tbl">
+      <thead><tr><th><%= _fr ? 'Domaine' : 'Domain' %></th><th><%= _fr ? 'Étiquette' : 'Label' %></th><th><%= _fr ? 'État' : 'State' %></th><th></th></tr></thead>
+      <tbody>
+      <% cloudHosts.items.forEach((item) => { const active = item.id === cloudHosts.activeId; %>
+        <tr class="row">
+          <td class="mono"><%= item.host %></td>
+          <td><%= item.label || '—' %></td>
+          <td><span class="badge <%= active ? 'ok' : '' %>"><%= active ? (_fr ? 'Par défaut' : 'Default') : (_fr ? 'Disponible' : 'Available') %></span></td>
+          <td class="act">
+            <% if (!active) { %><form style="display:inline" method="POST" action="/admin/system/cloud-hosts/<%= item.id %>/activate"><button class="btn sm" type="submit"><%= _fr ? 'Définir par défaut' : 'Set default' %></button></form><% } %>
+            <form style="display:inline" method="POST" action="/admin/system/cloud-hosts/<%= item.id %>/delete" data-confirm="<%= _fr ? 'Retirer ce domaine de la liste ?' : 'Remove this domain from the list?' %>"><button class="btn sm danger" type="submit"><%= _fr ? 'Retirer' : 'Remove' %></button></form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+    <div class="card-bd"><p class="note"><%= _fr ? 'Cette liste mémorise les domaines et le choix par défaut dans ' + appName + '. Elle ne modifie pas la distribution AWS CloudFront ni les profils déjà importés dans les applications clientes.' : 'This list only stores the domains and the default choice inside ' + appName + '. It does not change the AWS CloudFront distribution or profiles already imported in client apps.' %></p></div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd">
+      <div><h2><%= _fr ? 'Sauvegarde et restauration' : 'Backup and restore' %></h2>
+      <p><%= _fr ? 'Archives privées : base ' + appName + ', comptes SSH, compteurs de bande passante et métadonnées ZiVPN.' : 'Private archives: ' + appName + ' database, SSH accounts, bandwidth counters and ZiVPN metadata.' %></p></div>
+      <div class="bar">
+        <button class="btn primary sm" id="bk-create" type="button"><%= _fr ? 'Créer une sauvegarde' : 'Create backup' %></button>
+        <button class="btn sm" id="bk-refresh" type="button"><%= _fr ? 'Actualiser' : 'Refresh' %></button>
+      </div>
+    </div>
+    <div class="card-bd" style="padding-bottom:0"><div id="bk-msg" role="status" class="note"></div></div>
+    <div class="tbl-wrap" style="margin-top:6px"><table class="tbl">
+      <thead><tr><th><%= _fr ? 'Archive' : 'Archive' %></th><th><%= _fr ? 'Taille' : 'Size' %></th><th>Date</th><th></th></tr></thead>
+      <tbody id="bk-list"><tr><td colspan="4" class="muted"><%= _fr ? 'Chargement…' : 'Loading…' %></td></tr></tbody>
+    </table></div>
+    <div class="card-bd"><p class="note"><%= _fr ? 'La restauration remplace les comptes et paramètres actuels par ceux de l’archive. Les sessions web ne sont pas restaurées. Faites une sauvegarde récente avant toute restauration.' : 'Restoring replaces current accounts and settings with the archive content. Web sessions are not restored. Take a fresh backup before restoring.' %></p></div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Maintenance du serveur</h2></div>
+    <div class="card-bd"><p>Redémarrage du service web ou du VPS complet. Le redémarrage complet coupe toutes les connexions en cours.</p>
+      <div class="bar">
+        <form method="POST" action="/admin/system/restart-panel" data-confirm="Redémarrer uniquement le panel ?"><button class="btn primary" type="submit">Redémarrer le panel</button></form>
+        <form method="POST" action="/admin/system/reboot-server" onsubmit="return confirm('ATTENTION : redémarrer complètement le VPS et interrompre les connexions ?') && prompt('Tape REBOOT pour confirmer') === 'REBOOT'"><input type="hidden" name="confirm_reboot" value="REBOOT"><button class="btn danger" type="submit">Redémarrer le VPS complet</button></form>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><h2>Statistiques de trafic AWS CloudFront — 30 derniers jours</h2></div>
+    <div class="card-bd"><p>Lecture seule des métriques AWS CloudWatch. Configurez CLOUDFRONT_DISTRIBUTION_ID et les permissions AWS du serveur. Cette lecture ne remet pas à zéro le compteur AWS.</p>
+      <button class="btn" type="button" id="cf-load">Charger les statistiques CloudFront</button>
+      <div id="cf-result" class="note" role="status" style="margin-top:12px">Statistiques non chargées.</div>
+    </div>
+  </section>
+  <script>
+  (function(){
+    var btn=document.getElementById('cf-load'), out=document.getElementById('cf-result');
+    if(!btn||!out)return;
+    btn.addEventListener('click',async function(){
+      btn.disabled=true; out.textContent='Chargement depuis AWS CloudWatch…';
+      try {
+        var r=await fetch('/admin/system/cloudfront-usage',{headers:{'Accept':'application/json'}});
+        var d=await r.json(); if(!r.ok) throw new Error(d.error||'Erreur AWS');
+        var gb=(d.bytesDownloaded/1024/1024/1024).toFixed(3);
+        out.textContent='Distribution '+d.distributionId+' — téléchargements : '+gb+' Go — requêtes : '+Number(d.requests).toLocaleString('fr-FR')+' — période : '+d.periodDays+' jours.';
+      } catch(e){out.textContent='Indisponible : '+e.message;}
+      finally{btn.disabled=false;}
+    });
+  })();
+  </script>
+
+  <section class="card">
+    <div class="card-hd"><h2><%= t('system.protocols_title') %></h2></div>
+    <div class="card-bd">
+      <p><%= t('system.protocols.description') %></p>
+      <div class="metrics">
+        <% protocols.forEach((p) => { %>
+          <div class="metric"><span class="k"><%= p.label %></span><span><span class="badge <%= p.active ? 'ok' : '' %>"><%= p.active ? t('system.protocols.active') : t('system.protocols.inactive') %></span></span></div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+</main>
+<%- include('../partials/bottom') %>

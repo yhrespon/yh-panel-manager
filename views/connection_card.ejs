@@ -1,0 +1,74 @@
+<%- include('partials/top', { title: appName + ' — ' + (lang === 'en' ? 'Connection card' : 'Fiche de connexion') }) %>
+<% const _fr = lang !== 'en'; %>
+<style>
+  .cc-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .cc-row:last-child { border-bottom: 0; }
+  .cc-lab { flex: 0 0 112px; font-size: .82rem; opacity: .7; }
+  .cc-val { flex: 1 1 auto; min-width: 0; word-break: break-all; }
+  .cc-row.long { flex-wrap: wrap; }
+  .cc-row.long .cc-val { flex-basis: 100%; order: 3; white-space: pre-wrap; font-size: .8rem; }
+  .cc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .cc-meta { margin-top: 12px; font-size: .85rem; opacity: .75; }
+</style>
+<main class="page">
+  <div class="page-hd"><div><h1><%= card.service %></h1><p class="sub"><%= _fr ? 'Fiche de connexion' : 'Connection card' %> — <%= card.type === 'ssh' ? 'SSH' : 'ZiVPN' %></p></div></div>
+
+  <% if (notice) { %>
+    <div class="flash okk"><%= notice === 'created'
+      ? (_fr ? 'Compte créé. Transmettez cette fiche au client.' : 'Account created. Send this card to the client.')
+      : (_fr ? 'Mot de passe mis à jour.' : 'Password updated.') %></div>
+  <% } %>
+
+  <section class="card">
+    <div class="card-bd">
+      <% card.fields.forEach((f) => { %>
+        <div class="cc-row<%= f.long ? ' long' : '' %>">
+          <div class="cc-lab"><%= f.label %></div>
+          <% if (f.long) { %>
+            <% if (f.copy) { %><button type="button" class="btn sm" data-cc-copy="cc-<%= f.key %>"><%= _fr ? 'Copier' : 'Copy' %></button><% } %>
+          <% } %>
+          <div class="cc-val mono" id="cc-<%= f.key %>"><%= f.value %></div>
+          <% if (!f.long) { %><button type="button" class="btn sm" data-cc-copy="cc-<%= f.key %>"><%= _fr ? 'Copier' : 'Copy' %></button><% } %>
+        </div>
+      <% }) %>
+      <div class="cc-meta"><%= card.meta.join('  ·  ') %></div>
+      <div class="cc-actions">
+        <button type="button" class="btn primary" id="cc-all"><%= _fr ? 'Copier toute la configuration' : 'Copy full configuration' %></button>
+        <button type="button" class="btn" id="cc-wa"><%= _fr ? 'Partager sur WhatsApp' : 'Share on WhatsApp' %></button>
+        <a class="btn" href="<%= backUrl %>"><%= _fr ? '← Retour' : '← Back' %></a>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  var ALL = <%- JSON.stringify(card.text).replace(/</g, '\\u003c') %>;
+  var DONE = <%- JSON.stringify(_fr ? 'Copié ✓' : 'Copied ✓') %>;
+  function copy(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (ok, ko) {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : ko(); } catch (e) { ko(e); }
+      ta.remove();
+    });
+  }
+  function flash(btn) {
+    var old = btn.textContent; btn.textContent = DONE;
+    setTimeout(function () { btn.textContent = old; }, 1400);
+  }
+  document.querySelectorAll('[data-cc-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var el = document.getElementById(b.getAttribute('data-cc-copy'));
+      if (el) copy(el.textContent.trim()).then(function () { flash(b); }, function () {});
+    });
+  });
+  document.getElementById('cc-all').addEventListener('click', function () {
+    var b = this; copy(ALL).then(function () { flash(b); }, function () {});
+  });
+  document.getElementById('cc-wa').addEventListener('click', function () {
+    window.open('https://wa.me/?text=' + encodeURIComponent(ALL), '_blank', 'noopener');
+  });
+})();
+</script>
+<%- include('partials/bottom') %>
